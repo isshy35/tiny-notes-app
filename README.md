@@ -1,22 +1,30 @@
 
 # Tiny Notes App
 
-A simple Python Flask application packaged with Docker.
+A Python Flask Notes API powered by PostgreSQL and Docker Compose.
 
 ## Features
 
-- GET / - Returns a welcome message.
-- GET /notes - Returns a list of notes.
-- GET /health - Returns application health status.
+- GET / - Welcome message.
+- GET /notes - Retrieve all saved notes.
+- POST /notes - Create a new note.
+- GET /health - Application health check.
+- PostgreSQL database storage.
+- Persistent database volume.
+- Automatic database table creation.
+- Database connection retries.
+- Docker Compose orchestration.
 
 ## Technologies
 
 - Python 3.12
 - Flask
+- PostgreSQL 16
+- Psycopg
 - Docker
-- Git and GitHub
+- Docker Compose
 
-## Run Locally
+## Project Setup
 
 Clone the repository:
 
@@ -26,46 +34,88 @@ Enter the project directory:
 
     cd tiny-notes-app
 
-Create a virtual environment:
+Create your environment file:
 
-    python3 -m venv venv
+    Copy-Item .env.example .env
 
-Activate the environment:
+Edit the .env file and configure your database credentials.
 
-    source venv/bin/activate
+## Start the Application
 
-Install dependencies:
+Build and start both services:
 
-    pip install -r requirements.txt
+    docker compose up --build
 
-Start the application:
+Run in the background:
 
-    python app.py
+    docker compose up -d --build
 
-Open http://localhost:8000
+## API Endpoints
 
-## Build Docker Image
+Welcome:
 
-    docker build -t devdeploy .
+    GET http://localhost:8000/
 
-## Run Docker Container
+Retrieve notes:
 
-    docker run -d -p 8000:8000 --name devdeploy-app devdeploy
+    GET http://localhost:8000/notes
 
-## Test Endpoints
+Create a note:
 
-- http://localhost:8000/
-- http://localhost:8000/notes
-- http://localhost:8000/health
+    POST http://localhost:8000/notes
 
-## View Container Logs
+Example JSON body:
 
-    docker logs devdeploy-app
+    {
+      "content": "My first PostgreSQL note"
+    }
 
-## Stop Container
+Health check:
 
-    docker stop devdeploy-app
+    GET http://localhost:8000/health
 
-## Remove Container
+## Database Persistence
 
-    docker rm devdeploy-app
+PostgreSQL data is stored in a named Docker volume
+called postgres_data.
+
+The database data remains available when containers
+are stopped and recreated.
+
+## Useful Docker Commands
+
+View running services:
+
+    docker compose ps
+
+View application logs:
+
+    docker compose logs app
+
+View database logs:
+
+    docker compose logs db
+
+Stop services:
+
+    docker compose down
+
+Stop and rebuild:
+
+    docker compose up -d --build
+
+Remove containers and database volume:
+
+    docker compose down -v
+
+Warning: The last command deletes the persistent database data.
+
+## Environment Variables
+
+Copy .env.example to .env and configure:
+
+- POSTGRES_DB
+- POSTGRES_USER
+- POSTGRES_PASSWORD
+
+Never commit your actual .env file.
