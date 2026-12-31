@@ -3,8 +3,8 @@ import os
 import time
 
 import psycopg
-from psycopg.rows import dict_row
 from flask import Flask, jsonify, request
+from psycopg.rows import dict_row
 
 app = Flask(__name__)
 
@@ -29,9 +29,8 @@ def init_db():
 
     for attempt in range(1, max_retries + 1):
         try:
-            with get_connection() as conn:
-                with conn.cursor() as cursor:
-                    cursor.execute("""
+            with get_connection() as conn, conn.cursor() as cursor:
+                cursor.execute("""
                         CREATE TABLE IF NOT EXISTS notes (
                             id SERIAL PRIMARY KEY,
                             content TEXT NOT NULL,
@@ -67,12 +66,11 @@ def home():
 # Route 2: Retrieve notes from PostgreSQL
 @app.route("/notes", methods=["GET"])
 def get_notes():
-    with get_connection() as conn:
-        with conn.cursor() as cursor:
-            cursor.execute(
-                "SELECT id, content FROM notes ORDER BY id"
-            )
-            notes = cursor.fetchall()
+    with get_connection() as conn, conn.cursor() as cursor:
+        cursor.execute(
+            "SELECT id, content FROM notes ORDER BY id"
+        )
+        notes = cursor.fetchall()
 
     return jsonify(notes)
 
@@ -80,25 +78,34 @@ def get_notes():
 # Route 3: Create a new note
 @app.route("/notes", methods=["POST"])
 def create_note():
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+
+    # Reject invalid or missing JSON
+    if not isinstance(data, dict):
+        return jsonify({
+            "error": "Request body must contain valid JSON"
+        }), 400
+
+    # Check that content exists
     content = data.get("content")
 
     if not isinstance(content, str) or not content.strip():
         return jsonify({
-            "error": "Note content is required"
+            "error": "Note content is required and cannot be empty"
         }), 400
 
-    with get_connection() as conn:
-        with conn.cursor() as cursor:
-            cursor.execute(
-                """
+    # Save valid note to PostgreSQL
+    with get_connection() as conn, conn.cursor() as cursor:
+        cursor.execute(
+            """
                 INSERT INTO notes (content)
                 VALUES (%s)
                 RETURNING id, content
                 """,
-                (content.strip(),)
-            )
-            note = cursor.fetchone()
+            (content.strip(),)
+        )
+
+        note = cursor.fetchone()
 
     return jsonify(note), 201
 
