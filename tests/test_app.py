@@ -83,3 +83,6 @@ def test_empty_note_returns_400():
     assert response.get_json()["error"] == (
         "Note content is required and cannot be empty"
     )
+
+def test_intentional_ci_failure():
+    assert 1 == 2
